@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Priyanka Planner</title>
+
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;900&display=swap" rel="stylesheet">
+
+<style>
+body{
+margin:0;
+font-family:'Poppins',sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+overflow:hidden;
+}
+
+header{
+padding:18px;
+font-weight:900;
+font-size:22px;
+text-align:center;
+position:relative;
+}
+
+.menu{
+position:absolute;
+right:20px;
+top:18px;
+font-size:22px;
+cursor:pointer;
+}
+
+#progressBar{
+height:6px;
+background:#00eaff;
+width:0%;
+transition:0.4s;
+}
+
+.screen{
+display:none;
+height:75vh;
+padding:20px;
+text-align:center;
+animation:fade 0.4s ease;
+}
+
+@keyframes fade{
+from{opacity:0;transform:translateX(40px);}
+to{opacity:1;transform:translateX(0);}
+}
+
+.active{display:block;}
+
+img{
+width:250px;
+border-radius:15px;
+margin:20px 0;
+}
+
+button{
+padding:12px 25px;
+border:none;
+border-radius:30px;
+margin:10px;
+font-weight:600;
+cursor:pointer;
+}
+
+.done{background:#00c853;color:white;}
+.skip{background:#ff1744;color:white;}
+
+#finalScreen{
+display:none;
+text-align:center;
+padding:40px;
+}
+
+.bigScore{
+font-size:36px;
+font-weight:900;
+color:#00ffcc;
+}
+
+.historyBox{
+display:none;
+position:absolute;
+top:60px;
+right:10px;
+background:#111;
+padding:15px;
+border-radius:10px;
+max-height:300px;
+overflow:auto;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+Good Morning Priyanka
+<span class="menu" onclick="toggleHistory()">⋮</span>
+</header>
+
+<div id="progressBar"></div>
+
+<div id="screens"></div>
+
+<div id="finalScreen">
+<h1>Day Completed 🎉</h1>
+<div class="bigScore" id="finalScore"></div>
+<p>Discipline today creates beautiful tomorrow.</p>
+<img src="https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif">
+<h2>Good Night Priyanka 🌙</h2>
+</div>
+
+<div class="historyBox" id="historyBox">
+<h3>History</h3>
+<div id="historyData"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+
+const tasks=[
+{time:"4:00 AM - Wake Up",gif:"https://media.giphy.com/media/3o7TKtnuHOHHUjR38Y/giphy.gif"},
+{time:"6:00 AM - Walk",gif:"https://media.giphy.com/media/xT0BKqhdlKCxCNsVTq/giphy.gif"},
+{time:"7:00 AM - 8:00 AM - Exercise",gif:"https://media.giphy.com/media/l0MYyDa8S9ghzNebm/giphy.gif"},
+{time:"8:00 AM - 11:00 AM - Study",gif:"https://media.giphy.com/media/26ufdipQqU2lhNA4g/giphy.gif"},
+{time:"11:00 AM - 1:00 PM - Free Time",gif:"https://media.giphy.com/media/3o6Zt6ML6BklcajjsA/giphy.gif"},
+{time:"2:00 PM - 5:00 PM - Study",gif:"https://media.giphy.com/media/26BRuo6sLetdllPAQ/giphy.gif"},
+{time:"5:00 PM - 6:00 PM - Walk/Call",gif:"https://media.giphy.com/media/3oEjI6SIIHBdRxXI40/giphy.gif"},
+{time:"7:00 PM - 9:00 PM - Study",gif:"https://media.giphy.com/media/xT0xeJpnrWC4XWblEk/giphy.gif"},
+{time:"After 9:00 PM - Free & Sleep",gif:"https://media.giphy.com/media/3o6ZtaO9BZHcOjmErm/giphy.gif"}
+];
+
+let current=0;
+let score=0;
+
+const container=document.getElementById("screens");
+
+tasks.forEach((t,i)=>{
+container.innerHTML+=`
+<div class="screen ${i===0?'active':''}" id="screen${i}">
+<h2>${t.time}</h2>
+<img src="${t.gif}">
+<br>
+<button class="done" onclick="markDone()">Done</button>
+<button class="skip" onclick="next()">Skip</button>
+</div>`;
+});
+
+function updateProgress(){
+let percent=((current)/tasks.length)*100;
+document.getElementById("progressBar").style.width=percent+"%";
+}
+
+function markDone(){
+score++;
+next();
+}
+
+function next(){
+document.getElementById("screen"+current).classList.remove("active");
+current++;
+updateProgress();
+
+if(current<tasks.length){
+document.getElementById("screen"+current).classList.add("active");
+}else{
+finish();
+}
+}
+
+function finish(){
+saveHistory();
+document.getElementById("screens").style.display="none";
+document.getElementById("progressBar").style.display="none";
+document.getElementById("finalScreen").style.display="block";
+document.getElementById("finalScore").innerText="Score: "+score+" / "+tasks.length;
+
+confetti({
+particleCount:150,
+spread:100,
+origin:{y:0.6}
+});
+}
+
+function saveHistory(){
+let today=new Date().toLocaleDateString();
+let data=JSON.parse(localStorage.getItem("history"))||{};
+data[today]=score+"/"+tasks.length;
+localStorage.setItem("history",JSON.stringify(data));
+}
+
+function toggleHistory(){
+let box=document.getElementById("historyBox");
+box.style.display=box.style.display==="none"?"block":"none";
+let data=JSON.parse(localStorage.getItem("history"))||{};
+let html="";
+for(let d in data){
+html+=`<p>${d} → ${data[d]}</p>`;
+}
+document.getElementById("historyData").innerHTML=html;
+}
+
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("sw.js");
+}
+
+</script>
+
+</body>
+</html>
